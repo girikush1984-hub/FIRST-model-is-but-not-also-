@@ -79,11 +79,13 @@ export async function playBase64Audio(base64Audio: string) {
     const numChannels = 1;
     const sampleRate = 24000;
     
-    const float32Data = new Float32Array(bytes.length / 2);
-    const dataView = new DataView(bytes.buffer);
-    
+    // ⚡ Bolt Optimization: Use Int16Array directly on the buffer instead of DataView.getInt16 in a loop.
+    // This is significantly faster for converting binary to Float32Array as it avoids
+    // the method call overhead of DataView.getInt16 per element.
+    const int16Data = new Int16Array(bytes.buffer);
+    const float32Data = new Float32Array(int16Data.length);
     for (let i = 0; i < float32Data.length; i++) {
-        float32Data[i] = dataView.getInt16(i * 2, true) / 32768.0;
+        float32Data[i] = int16Data[i] / 32768.0;
     }
     
     const audioBuffer = audioContext.createBuffer(numChannels, float32Data.length, sampleRate);

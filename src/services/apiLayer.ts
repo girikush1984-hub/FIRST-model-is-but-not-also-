@@ -27,21 +27,21 @@ class ApiLayer {
       geminiKeys.push(process.env.GEMINI_API_KEY);
     }
     for (let i = 1; i <= 9; i++) {
-      const k = import.meta.env[`VITE_GEMINI_KEY_${i}`];
+      const k = (import.meta as any).env[`VITE_GEMINI_KEY_${i}`];
       if (k) geminiKeys.push(k);
     }
     
     // Load Groq Keys
     const groqKeys: string[] = [];
     for (let i = 1; i <= 4; i++) {
-      const k = import.meta.env[`VITE_GROQ_KEY_${i}`];
+      const k = (import.meta as any).env[`VITE_GROQ_KEY_${i}`];
       if (k) groqKeys.push(k);
     }
 
     // Load Jules Keys
     const julesKeys: string[] = [];
     for (let i = 1; i <= 3; i++) {
-      const k = import.meta.env[`VITE_JULES_KEY_${i}`];
+      const k = (import.meta as any).env[`VITE_JULES_KEY_${i}`];
       if (k) julesKeys.push(k);
     }
 
