@@ -23,17 +23,19 @@ export interface EmpathyResponse {
   currentContext: string;
   lastEmotionalTrigger: string;
   urlStr?: string;
+  newMemories?: string[];
 }
 
 export async function generateEmpatheticResponse(
   message: string, 
-  history: ChatState['history']
+  history: ChatState['history'],
+  userMemories?: string[]
 ): Promise<EmpathyResponse> {
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, history })
+      body: JSON.stringify({ message, history, userMemories })
     });
     if (!res.ok) throw new Error('API Error');
     return await res.json();

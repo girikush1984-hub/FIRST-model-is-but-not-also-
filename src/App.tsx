@@ -18,7 +18,7 @@ interface Message {
 
 export default function App() {
   const [inputText, setInputText] = useState('');
-  const { user, messages, loading, sendMessage } = useChatSession();
+  const { user, messages, loading, sendMessage, memories, saveMemories } = useChatSession();
 
   const [isLoading, setIsLoading] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatState['history']>([]);
@@ -73,9 +73,13 @@ export default function App() {
     await sendMessage(userText, 'user');
 
     try {
-      const response = await generateEmpatheticResponse(userText, chatHistory);
+      const response = await generateEmpatheticResponse(userText, chatHistory, memories);
       
       await sendMessage(response.reply, 'bot', response.urlStr);
+
+      if (response.newMemories && response.newMemories.length > 0) {
+        saveMemories(response.newMemories);
+      }
 
       setChatHistory(prev => [
         ...prev, 
@@ -211,16 +215,23 @@ export default function App() {
             </div>
 
             <div className="flex-1 flex flex-col gap-4 border-t border-cyan-500/20 pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-              <h3 className="text-sm font-semibold uppercase text-cyan-400/80 tracking-wider">Context Snapshot</h3>
+              <h3 className="text-sm font-semibold uppercase text-cyan-400/80 tracking-wider">Context Snapshot & Memories</h3>
               <div className="space-y-4">
                 <div className="p-3 bg-blue-900/20 rounded-2xl border border-blue-500/30 shadow-[inset_0_0_10px_rgba(59,130,246,0.1)]">
                   <p className="text-[11px] text-blue-300 mb-1 font-bold">CURRENT CONTEXT</p>
                   <p className="text-xs leading-relaxed text-blue-50">{appState.contextSnapshot.currentContext}</p>
                 </div>
-                <div className="p-3 bg-cyan-900/20 rounded-2xl border border-cyan-500/30 shadow-[inset_0_0_10px_rgba(34,211,238,0.1)]">
-                  <p className="text-[11px] text-cyan-300 mb-1 font-bold">LAST EMOTIONAL TRIGGER</p>
-                  <p className="text-xs text-cyan-50">{appState.contextSnapshot.lastEmotionalTrigger}</p>
-                </div>
+
+                {memories.length > 0 && (
+                  <div className="p-3 bg-teal-900/20 rounded-2xl border border-teal-500/30 shadow-[inset_0_0_10px_rgba(45,212,191,0.1)] max-h-[120px] overflow-y-auto custom-scrollbar">
+                    <p className="text-[11px] text-teal-300 mb-1 font-bold">THINGS I'VE LEARNED ABOUT YOU</p>
+                    <ul className="text-xs text-teal-50 space-y-1 list-disc pl-3">
+                      {memories.map((mem, idx) => (
+                        <li key={idx}>{mem}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
           </div>

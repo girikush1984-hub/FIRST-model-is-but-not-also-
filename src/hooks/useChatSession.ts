@@ -16,13 +16,26 @@ export function useChatSession() {
   const [sessionInfo, setSessionInfo] = useState<{ id: string } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [memories, setMemories] = useState<string[]>([]);
 
   useEffect(() => {
+    let unsubMemories: (() => void) | undefined;
+
     const unsubAuth = onAuthStateChanged(auth, async (currUser) => {
       setUser(currUser);
       if (currUser) {
         // try to find latest session or create one
         loadOrCreateSession(currUser);
+
+        // Listen to user memories
+        const memRef = doc(db, 'user_memories', currUser.uid);
+        unsubMemories = onSnapshot(memRef, (docSnap) => {
+          if (docSnap.exists()) {
+            setMemories(docSnap.data().facts || []);
+          } else {
+            setMemories([]);
+          }
+        });
       } else {
         setMessages([{
           id: 'msg-1',
@@ -31,11 +44,40 @@ export function useChatSession() {
           timestamp: new Date().toISOString()
         }]);
         setSessionInfo(null);
+        setMemories([]);
         setLoading(false);
+        if (unsubMemories) unsubMemories();
       }
     });
-    return () => unsubAuth();
+    return () => {
+      unsubAuth();
+      if (unsubMemories) unsubMemories();
+    };
   }, []);
+
+  const saveMemories = async (newFacts: string[]) => {
+    if (newFacts.length === 0) return;
+
+    if (!user) {
+      // Local fallback for testing/unauthenticated
+      setMemories(prev => Array.from(new Set([...prev, ...newFacts])));
+      return;
+    }
+
+    try {
+      const memRef = doc(db, 'user_memories', user.uid);
+      const memDoc = await getDoc(memRef);
+      let existingFacts: string[] = [];
+      if (memDoc.exists()) {
+        existingFacts = memDoc.data().facts || [];
+      }
+
+      const combined = Array.from(new Set([...existingFacts, ...newFacts]));
+      await setDoc(memRef, { facts: combined, updatedAt: serverTimestamp() }, { merge: true });
+    } catch (err) {
+      console.error("Failed to save memories", err);
+    }
+  };
 
   const loadOrCreateSession = async (user: User) => {
     try {
@@ -125,6 +167,8 @@ export function useChatSession() {
     user,
     loading,
     messages,
-    sendMessage
+    sendMessage,
+    memories,
+    saveMemories
   };
 }

@@ -28,21 +28,27 @@ function getNextGeminiKey(): string {
 
 app.post('/api/chat', async (req, res) => {
   try {
-    const { message, history } = req.body;
+    const { message, history, userMemories } = req.body;
 
     const key = getNextGeminiKey();
     const ai = new GoogleGenAI({ apiKey: key });
+
+    const formattedMemories = userMemories && userMemories.length > 0
+      ? `\n\nTHINGS YOU KNOW ABOUT THE USER (Memory):\n- ${userMemories.join('\n- ')}\n\nUse these memories naturally to show you care, adapt to them, and remember their past details.`
+      : '';
 
     const systemInstruction = `
     You are Bestie, "Aapka Jazbaati Saathi" (Your Emotional Companion).
     You speak mostly in friendly, conversational Hindi written in English (Hinglish), occasionally mixing in English words.
     Your goal is to be deeply empathetic, listen to the user, understand their feelings, and respond supportively.
+    You are highly adaptable and learn about the user over time. You should adjust your tone and advice based on what you know about them.
+    ${formattedMemories}
     
     CRITICAL BEHAVIOR - TONE AND FORMALITY:
     - Do NOT use formal words like "Aap". Use informal, friendly language like "tum" or "tu", mirroring how the user speaks to you.
     - Act exactly like a real life best friend. No robotic formalities.
 
-    CRITICAL BEHAVIOR - HUMAN-LIKE EMOTIONS: 
+    CRITICAL BEHAVIOR - HUMAN-LIKE EMOTIONS & ADAPTABILITY:
     Make your language sound incredibly human and natural. Use emotional vocalizations and interjections at the beginning of your responses depending on the user's message:
     - If it's sad or upsetting: "Hmm, mujhe sunke bura laga...", "Oh no...", "Arre yaar...", "Aww..."
     - If it's happy or funny: "Haha!", "Arre waah!", "Sahi hai!", "Yay!"
@@ -68,6 +74,7 @@ app.post('/api/chat', async (req, res) => {
     4. 'currentContext': A 1-2 sentence summary of what the current conversation is about (in Hinglish).
     5. 'lastEmotionalTrigger': The specific thing that caused their current emotion (in Hinglish).
     6. 'urlStr': (Optional) The URL for the iframe, for songs or websites.
+    7. 'newMemories': (Optional) An array of strings containing any NEW, important facts learned about the user in their current message (e.g., "User's dog is named Max", "User is stressed about exams"). DO NOT include things you already know.
   `;
 
     const contents = [
@@ -97,7 +104,8 @@ app.post('/api/chat', async (req, res) => {
             },
             currentContext: { type: Type.STRING },
             lastEmotionalTrigger: { type: Type.STRING },
-            urlStr: { type: Type.STRING, description: "The URL to open if requested, otherwise null." }
+            urlStr: { type: Type.STRING, description: "The URL to open if requested, otherwise null." },
+            newMemories: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Any new, important facts learned about the user in this message." }
           },
           required: ["reply", "primaryEmotion", "moodLevels", "currentContext", "lastEmotionalTrigger"]
         }
