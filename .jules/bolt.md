@@ -1,0 +1,3 @@
+## 2026-05-27 - Memoizing Chat List Rendering in React
+**Learning:** In a chat app where the input field and message list reside in the same component, typing in the input triggers full re-renders of the message list. As chat history grows, this causes O(n) rendering cost per keystroke, leading to input lag.
+**Action:** Always extract and memoize expensive map operations (like rendering a list of messages) using `useMemo` at the top level of the component when they are placed alongside frequently updated state (like an input field). Ensure `useMemo` is not called inline inside the JSX return to adhere to React hooks rules.
