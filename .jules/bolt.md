@@ -1,0 +1,3 @@
+## 2024-05-28 - [Memoizing Message Items to Prevent Input Re-renders]
+**Learning:** In a chat interface where a single monolithic `App` component manages both the chat input state (`inputText`) and the `messages` array, typing into the input triggers a full component re-render. This causes an O(N) re-render of all historical chat messages on every keystroke, which can significantly degrade performance on long chat histories.
+**Action:** Extract the individual chat message rendering logic into a separate `React.memo` wrapped component. This ensures the message components only re-render if their specific props (the message object itself) change, reducing the typing latency to O(1) rendering time.
