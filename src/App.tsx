@@ -3,18 +3,62 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, memo } from 'react';
 import { generateEmpatheticResponse, ChatState, generateSpeech, playBase64Audio } from './services/aiService';
-import { useChatSession } from './hooks/useChatSession';
+import { useChatSession, ChatMessage } from './hooks/useChatSession';
 import { auth } from './firebase';
 import { signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
 
-interface Message {
-  id: string;
-  text: string;
-  sender: 'user' | 'bot';
-  timestamp: string;
-}
+/**
+ * ⚡ Bolt: Memoized chat message component
+ * Optimization: By wrapping the individual message in React.memo, we prevent all N
+ * historical messages from unnecessarily re-rendering on every keystroke in the
+ * root App component (which updates `inputText` state).
+ * Expected Impact: Reduces re-renders from O(N) to O(1) on every keystroke, keeping
+ * typing butter smooth even with hundreds of chat messages in history.
+ */
+const ChatMessageItem = memo(({ msg }: { msg: ChatMessage }) => {
+  if (msg.sender === 'user') {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[85%] md:max-w-[70%] bg-blue-900/30 border border-blue-400/30 p-4 rounded-t-[24px] rounded-bl-[24px] shadow-[0_4px_20px_rgba(59,130,246,0.15)]">
+          <p className="text-sm leading-relaxed text-blue-50">{msg.text}</p>
+          <span className="text-[10px] text-blue-300/60 block mt-2 text-right">{msg.timestamp}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-4">
+      <div className="w-10 h-10 rounded-full bg-cyan-900/50 flex items-center justify-center shrink-0 border border-cyan-400/40 shadow-[0_0_15px_rgba(34,211,238,0.2)] overflow-hidden">
+        <img src="https://nekos.best/api/v2/neko/562912a2-50a9-4f87-a7fa-8802b8ef7579.png" alt="Bestie" className="w-full h-full object-cover" />
+      </div>
+      <div className="max-w-[85%] md:max-w-[70%] bg-[#0a152e]/80 border border-cyan-500/20 p-4 rounded-t-[24px] rounded-br-[24px] shadow-[0_4px_20px_rgba(34,211,238,0.1)] backdrop-blur-sm">
+        <p className="text-sm leading-relaxed text-cyan-50">{msg.text}</p>
+        {msg.urlStr && (
+          <div className="mt-4 flex flex-col gap-2">
+            <div className="rounded-xl overflow-hidden border border-cyan-500/30">
+              <iframe
+                width="100%"
+                height="400"
+                src={msg.urlStr}
+                frameBorder="0"
+                allowFullScreen
+                className="w-full bg-black/50"
+              ></iframe>
+            </div>
+            <a href={msg.urlStr} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-400 hover:text-cyan-200 flex items-center gap-1 w-fit ml-1">
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+              Open original link
+            </a>
+          </div>
+        )}
+        <span className="text-[10px] text-cyan-300/50 block mt-2">{msg.timestamp} &bull; <span className="text-cyan-400">Empathy Engine 2.0</span></span>
+      </div>
+    </div>
+  );
+});
 
 export default function App() {
   const [inputText, setInputText] = useState('');
@@ -230,42 +274,7 @@ export default function App() {
         <section className="flex-1 flex flex-col bg-[#050b1a]/80 backdrop-blur-2xl border border-cyan-500/20 rounded-[40px] overflow-hidden relative shadow-[0_0_40px_rgba(0,150,255,0.05)]">
           <div ref={chatContainerRef} className="flex-1 p-4 md:p-8 flex flex-col gap-6 overflow-y-auto mt-4 px-4 pb-20">
             {messages.map((msg) => (
-              msg.sender === 'user' ? (
-                <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[85%] md:max-w-[70%] bg-blue-900/30 border border-blue-400/30 p-4 rounded-t-[24px] rounded-bl-[24px] shadow-[0_4px_20px_rgba(59,130,246,0.15)]">
-                    <p className="text-sm leading-relaxed text-blue-50">{msg.text}</p>
-                    <span className="text-[10px] text-blue-300/60 block mt-2 text-right">{msg.timestamp}</span>
-                  </div>
-                </div>
-              ) : (
-                <div key={msg.id} className="flex gap-4">
-                  <div className="w-10 h-10 rounded-full bg-cyan-900/50 flex items-center justify-center shrink-0 border border-cyan-400/40 shadow-[0_0_15px_rgba(34,211,238,0.2)] overflow-hidden">
-                    <img src="https://nekos.best/api/v2/neko/562912a2-50a9-4f87-a7fa-8802b8ef7579.png" alt="Bestie" className="w-full h-full object-cover" />
-                  </div>
-                  <div className="max-w-[85%] md:max-w-[70%] bg-[#0a152e]/80 border border-cyan-500/20 p-4 rounded-t-[24px] rounded-br-[24px] shadow-[0_4px_20px_rgba(34,211,238,0.1)] backdrop-blur-sm">
-                    <p className="text-sm leading-relaxed text-cyan-50">{msg.text}</p>
-                    {msg.urlStr && (
-                      <div className="mt-4 flex flex-col gap-2">
-                        <div className="rounded-xl overflow-hidden border border-cyan-500/30">
-                          <iframe 
-                            width="100%" 
-                            height="400" 
-                            src={msg.urlStr} 
-                            frameBorder="0" 
-                            allowFullScreen
-                            className="w-full bg-black/50"
-                          ></iframe>
-                        </div>
-                        <a href={msg.urlStr} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-400 hover:text-cyan-200 flex items-center gap-1 w-fit ml-1">
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                          Open original link
-                        </a>
-                      </div>
-                    )}
-                    <span className="text-[10px] text-cyan-300/50 block mt-2">{msg.timestamp} &bull; <span className="text-cyan-400">Empathy Engine 2.0</span></span>
-                  </div>
-                </div>
-              )
+              <ChatMessageItem key={msg.id} msg={msg} />
             ))}
             
             {isLoading && (
