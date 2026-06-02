@@ -1,0 +1,3 @@
+## 2025-03-09 - Prevent O(N) Re-renders on Keystroke
+**Learning:** In a single-component React architecture (like App.tsx here), tying the input field state (`inputText`) to the main component causes the entire component tree to re-render on every keystroke. For a chat app, this means O(N) component diffing where N is the chat history length, leading to severe input lag as the conversation grows.
+**Action:** When a controlled input is at the root of a component that renders a large list, either extract the input into its own component, or memoize the list rendering using `useMemo` to ensure list items are not re-evaluated during typing.
