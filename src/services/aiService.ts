@@ -65,11 +65,24 @@ export async function generateSpeech(text: string): Promise<string> {
   }
 }
 
+// ⚡ Bolt: Shared AudioContext to prevent memory leaks and reduce instantiation overhead
+// Reusing a single AudioContext prevents creating a new one on every playback.
+let sharedAudioContext: AudioContext | null = null;
+
 export async function playBase64Audio(base64Audio: string) {
   if (!base64Audio) return;
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    const audioContext = new AudioContextClass();
+    if (!sharedAudioContext) {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      sharedAudioContext = new AudioContextClass();
+    }
+    const audioContext = sharedAudioContext;
+
+    // Resume context if suspended (needed for some browsers' autoplay policies)
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+    }
+
     const binaryString = window.atob(base64Audio);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
