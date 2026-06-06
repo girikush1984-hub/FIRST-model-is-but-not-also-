@@ -1,0 +1,3 @@
+## 2024-06-06 - [AudioContext Memory Leaks and Concurrency Limits]
+**Learning:** Instantiating a new `AudioContext` inside a frequently called function (like `playBase64Audio`) causes severe memory leaks and quickly exhausts the browser's hardware concurrency limit, which is typically capped at around 6 contexts per origin. When this limit is reached, the application will crash or fail to play audio.
+**Action:** Always use a module-level singleton pattern for `AudioContext` (e.g., `sharedAudioContext = new AudioContext()`). Remember to call `sharedAudioContext.resume()` before use, as the context may be suspended by browser autoplay policies.
