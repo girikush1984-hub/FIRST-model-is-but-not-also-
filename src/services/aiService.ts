@@ -65,11 +65,24 @@ export async function generateSpeech(text: string): Promise<string> {
   }
 }
 
+// Singleton AudioContext to prevent memory leaks and exceeding browser limits (~6 instances).
+// Reusing the context improves memory usage and ensures audio pipeline reliability.
+let sharedAudioContext: AudioContext | null = null;
+
 export async function playBase64Audio(base64Audio: string) {
   if (!base64Audio) return;
   try {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    const audioContext = new AudioContextClass();
+    if (!sharedAudioContext) {
+      sharedAudioContext = new AudioContextClass();
+    }
+    const audioContext = sharedAudioContext!;
+
+    // Resume is necessary to handle browser autoplay policies and ensure playback on reused context
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+    }
+
     const binaryString = window.atob(base64Audio);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
