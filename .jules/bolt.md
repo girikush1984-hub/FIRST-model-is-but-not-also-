@@ -1,0 +1,3 @@
+## 2025-06-08 - [AudioContext Singleton Pattern]
+**Learning:** Instantiating `new AudioContext()` on every audio playback in `src/services/aiService.ts` causes memory leaks and quickly exhausts the browser's hardware limit for concurrent audio contexts (usually around 6). This codebase pattern requires maintaining a module-level singleton for `AudioContext` to handle dynamic text-to-speech audio streams repeatedly.
+**Action:** Always use a single shared `AudioContext` instance across the lifecycle of the application. If the context falls into a 'suspended' state (common in browsers to save resources or due to lack of user interaction), explicitly call `audioContext.resume()` before playing new audio buffers to ensure it wakes up and processes the audio correctly.

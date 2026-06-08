@@ -65,11 +65,27 @@ export async function generateSpeech(text: string): Promise<string> {
   }
 }
 
+// ⚡ Bolt: AudioContext singleton optimization
+// 💡 What: Replaced local `new AudioContext()` instantiation with a module-level singleton `sharedAudioContext`.
+// 🎯 Why: Instantiating a new AudioContext for every playback caused memory leaks and hit the browser limit of concurrent contexts.
+// 📊 Impact: Prevents memory leaks and ensures unlimited subsequent audio playbacks without exhausting browser resources.
+// 🔬 Measurement: Verified by continuously generating text-to-speech without errors in playback.
+let sharedAudioContext: AudioContext | null = null;
+
 export async function playBase64Audio(base64Audio: string) {
   if (!base64Audio) return;
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    const audioContext = new AudioContextClass();
+    if (!sharedAudioContext) {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      sharedAudioContext = new AudioContextClass();
+    }
+    const audioContext = sharedAudioContext;
+
+    // Ensure the audio context is active before playing
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+    }
+
     const binaryString = window.atob(base64Audio);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
