@@ -1,0 +1,3 @@
+## 2025-06-09 - [Preventing AudioContext Memory Leaks in Bestie]
+**Learning:** Creating a new `AudioContext` on every playback request (e.g. for TTS audio) quickly exhausts the browser's hardware limit for `AudioContext`s (usually capped at 6) and causes severe memory leaks.
+**Action:** Always maintain the `AudioContext` as a module-level singleton (e.g., `sharedAudioContext` in `src/services/aiService.ts`) and resume it via `audioContext.resume()` upon reuse to satisfy browser auto-play policies.
