@@ -65,11 +65,19 @@ export async function generateSpeech(text: string): Promise<string> {
   }
 }
 
+// Singleton AudioContext to prevent memory leaks and exceeding browser limits
+let sharedAudioContext: AudioContext | null = null;
+
 export async function playBase64Audio(base64Audio: string) {
   if (!base64Audio) return;
   try {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    const audioContext = new AudioContextClass();
+    if (!sharedAudioContext) {
+      // Expected impact: Prevents memory leaks and avoids browser 'max audio contexts' crashes by reusing context.
+      sharedAudioContext = new AudioContextClass();
+    }
+    await sharedAudioContext.resume();
+
     const binaryString = window.atob(base64Audio);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
@@ -86,12 +94,12 @@ export async function playBase64Audio(base64Audio: string) {
         float32Data[i] = dataView.getInt16(i * 2, true) / 32768.0;
     }
     
-    const audioBuffer = audioContext.createBuffer(numChannels, float32Data.length, sampleRate);
+    const audioBuffer = sharedAudioContext.createBuffer(numChannels, float32Data.length, sampleRate);
     audioBuffer.getChannelData(0).set(float32Data);
     
-    const source = audioContext.createBufferSource();
+    const source = sharedAudioContext.createBufferSource();
     source.buffer = audioBuffer;
-    source.connect(audioContext.destination);
+    source.connect(sharedAudioContext.destination);
     source.start(0);
   } catch (err) {
     console.error("Audio playback error:", err);

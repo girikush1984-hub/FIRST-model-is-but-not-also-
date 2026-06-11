@@ -1,0 +1,3 @@
+## 2024-06-11 - Browser AudioContext Limits and Memory Leaks
+**Learning:** Browsers have strict limits on the number of concurrent `AudioContext` instances (e.g., Chrome limits to 6). Creating a new `AudioContext` for every audio playback request without cleaning it up causes memory leaks and eventually crashes the application with a "Failed to construct 'AudioContext': The number of hardware contexts provided (6) is greater than or equal to the maximum bound (6)" error.
+**Action:** Always use a module-level singleton pattern for `AudioContext` (e.g., `let sharedAudioContext: AudioContext | null = null;`). Reuse the same context for all playback and ensure `await sharedAudioContext.resume()` is called before each playback to comply with browser autoplay policies.
