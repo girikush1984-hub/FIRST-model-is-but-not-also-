@@ -1,0 +1,3 @@
+## 2025-03-08 - AudioContext Memory Leak
+**Learning:** In a browser environment, creating a new `AudioContext` instance for every piece of generated audio (e.g. from TTS) is a massive anti-pattern. Browsers restrict the number of concurrent hardware audio contexts (often around 6). Exceeding this crashes the audio functionality or leaks memory rapidly.
+**Action:** Always maintain `AudioContext` as a module-level singleton in audio-heavy applications (like `sharedAudioContext` in `aiService.ts`) and call `audioContext.resume()` before reusing it to ensure it hasn't been suspended by the browser.
