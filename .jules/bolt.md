@@ -1,0 +1,3 @@
+## 2024-06-14 - Optimize AudioContext Instantiation
+**Learning:** Browsers severely restrict the number of active `AudioContext` instances (typically ~6). Creating a new instance per speech generation leads to "The number of hardware contexts provided by the Web Audio API has been exhausted" errors, memory leaks, and broken audio.
+**Action:** Use a module-level singleton pattern for `AudioContext`. Instead of creating a new context every time, instantiate it once and reuse it. Crucially, always call `await audioContext.resume()` before reuse, as browsers may suspend idle contexts due to autoplay policies.
