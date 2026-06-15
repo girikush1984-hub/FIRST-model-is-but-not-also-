@@ -1,0 +1,3 @@
+## 2025-03-09 - AudioContext Memory Leaks in Chat/TTS Components
+**Learning:** Instantiating a new `AudioContext` object on every TTS/audio playback without closing them leads to severe memory leaks and eventually hitting the browser's hardware limit for active audio contexts, causing subsequent playbacks to fail.
+**Action:** Use a module-level singleton pattern for `AudioContext` and call `.resume()` before scheduling playback (to satisfy autoplay policies) when adding audio functionality to frontend components.
