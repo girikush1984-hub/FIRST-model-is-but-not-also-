@@ -65,11 +65,24 @@ export async function generateSpeech(text: string): Promise<string> {
   }
 }
 
+// 💡 Optimization: Shared AudioContext to prevent memory leaks and browser limits (max ~6 instances)
+// 📊 Impact: Eliminates a major memory leak and ensures reliable continuous audio playback.
+let sharedAudioContext: AudioContext | null = null;
+
 export async function playBase64Audio(base64Audio: string) {
   if (!base64Audio) return;
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    const audioContext = new AudioContextClass();
+    if (!sharedAudioContext) {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      sharedAudioContext = new AudioContextClass();
+    }
+
+    // 💡 Optimization: Resume AudioContext if suspended
+    if (sharedAudioContext.state === 'suspended') {
+      await sharedAudioContext.resume();
+    }
+
+    const audioContext = sharedAudioContext;
     const binaryString = window.atob(base64Audio);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
