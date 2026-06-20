@@ -65,11 +65,25 @@ export async function generateSpeech(text: string): Promise<string> {
   }
 }
 
+// Memory Leak Prevention: Use a module-level singleton for AudioContext.
+// Browsers have a hard limit (usually 6) on the number of concurrent AudioContexts.
+// Creating a new one for each playback will quickly cause a crash/limit error.
+let sharedAudioContext: AudioContext | null = null;
+
 export async function playBase64Audio(base64Audio: string) {
   if (!base64Audio) return;
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    const audioContext = new AudioContextClass();
+    if (!sharedAudioContext) {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      sharedAudioContext = new AudioContextClass();
+    }
+    const audioContext = sharedAudioContext;
+
+    // Ensure context is running (browsers might suspend it if not active)
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+    }
+
     const binaryString = window.atob(base64Audio);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
