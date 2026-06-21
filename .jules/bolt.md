@@ -1,0 +1,3 @@
+## 2025-03-05 - AudioContext Memory Leaks
+**Learning:** Repeatedly creating `new AudioContext()` instances inside an often-called function (like an AI TTS playback) quickly leads to memory leaks and causes the browser to throw "failed to construct 'AudioContext': maximum number of hardware contexts reached" limits.
+**Action:** Always use a module-level singleton `AudioContext` and ensure you call `.resume()` on it before playback, as browsers may suspend background contexts.
