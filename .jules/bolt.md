@@ -1,0 +1,3 @@
+## 2024-05-24 - AudioContext Browser Limits & Memory Leaks
+**Learning:** Browsers have a strict hardware limit (often around 6) on the number of simultaneous `AudioContext` instances that can be created. Creating a new `AudioContext` on every function call for text-to-speech audio playback leads to memory leaks and eventually causes the browser to crash or block further audio playback when the limit is exceeded.
+**Action:** Always use a module-level singleton pattern for `AudioContext` to reuse the same instance. Additionally, ensure `audioContext.resume()` is called before playing audio, as browsers frequently suspend the audio context to save resources when it's inactive.
