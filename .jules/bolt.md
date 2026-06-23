@@ -1,0 +1,3 @@
+## 2024-05-24 - AudioContext Memory Leaks
+**Learning:** Creating a new `AudioContext` instance on every audio playback (e.g., in a chat app for every new voice message) without proper cleanup is a severe anti-pattern. Browsers restrict the number of concurrent `AudioContext` instances per tab (often ~6). Exceeding this limit causes "Too many AudioContexts" exceptions and memory leaks.
+**Action:** Always use a singleton/shared `AudioContext` instance at the module level. Resume the context with `audioContext.resume()` before usage, as browsers may suspend it to conserve resources.

@@ -65,11 +65,25 @@ export async function generateSpeech(text: string): Promise<string> {
   }
 }
 
+// ⚡ Bolt Optimization: Use a shared AudioContext singleton to prevent memory leaks
+// and exceeding browser limits on number of AudioContexts.
+// Expected Impact: Eliminates "Too many AudioContexts" errors and significantly reduces memory overhead.
+let sharedAudioContext: AudioContext | null = null;
+
 export async function playBase64Audio(base64Audio: string) {
   if (!base64Audio) return;
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    const audioContext = new AudioContextClass();
+    if (!sharedAudioContext) {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      sharedAudioContext = new AudioContextClass();
+    }
+
+    const audioContext = sharedAudioContext;
+    // Resume context if suspended (common in browsers to save resources)
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+    }
+
     const binaryString = window.atob(base64Audio);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
