@@ -1,0 +1,3 @@
+## 2024-05-18 - AudioContext Memory Leaks
+**Learning:** Browsers generally limit the number of active `AudioContext` instances (often around 6). Instantiating a new `AudioContext` on every function call (e.g., in `playBase64Audio`) can quickly exceed this limit and cause a memory leak/crash or silent failure.
+**Action:** Use a module-level singleton pattern for `AudioContext` (e.g., `sharedAudioContext`) and always call `.resume()` on it before use to ensure audio plays even if the context gets suspended by the browser.
