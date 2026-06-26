@@ -1,0 +1,3 @@
+## 2024-06-26 - AudioContext Memory Leaks and Browser Limits
+**Learning:** Creating a new `AudioContext` every time audio needs to be played is an anti-pattern. Not only does it cause memory leaks, but browsers also enforce a strict hardware limit (typically 6) on the number of concurrent `AudioContext` instances per page. Exceeding this limit throws errors and prevents further audio playback.
+**Action:** Always maintain a module-level singleton `AudioContext` (e.g., `let sharedAudioContext`) and reuse it for all audio playback. Additionally, be sure to resume the context using `audioContext.resume()` before playing audio, as browsers may suspend the context to save resources when it's idle or before the user has interacted with the page.
