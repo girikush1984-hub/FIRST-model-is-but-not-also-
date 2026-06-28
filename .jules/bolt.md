@@ -1,0 +1,3 @@
+## 2024-06-28 - AudioContext Memory Leaks and Browser Limits
+**Learning:** Creating a new `AudioContext` for every audio playback causes severe memory leaks because audio contexts are not quickly garbage collected. Additionally, browsers enforce a strict limit on the number of active `AudioContext` instances (e.g., Chrome limits it to 6), leading to crashes when this limit is exceeded during rapid or repeated audio playbacks.
+**Action:** Always use a module-level singleton pattern for `AudioContext` (e.g., `sharedAudioContext`) and ensure to call `audioContext.resume()` before playback in case the browser suspended the context prior to user interaction.
