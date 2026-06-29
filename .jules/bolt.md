@@ -1,0 +1,3 @@
+## 2024-05-18 - [Preventing AudioContext Memory Leaks in Chat Apps]
+**Learning:** Browsers strictly limit the number of active `AudioContext` instances (often around 6). Instantiating a new `AudioContext` for every generated speech playback in a continuous chat interface quickly hits this limit and leaks memory, causing playback failure.
+**Action:** Always use a module-level singleton pattern for `AudioContext` when dealing with frequent, repeated audio playback events, and ensure it is resumed using `await audioContext.resume()` if it enters a 'suspended' state (which browsers often enforce to prevent auto-play).
