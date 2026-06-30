@@ -1,0 +1,3 @@
+## 2024-07-02 - Prevent AudioContext Memory Leaks & Limit Exhaustion
+**Learning:** Creating a new `AudioContext` instance for each audio playback in the browser can lead to memory leaks and will eventually hit the browser's hard limit on concurrent AudioContexts (typically around 6), causing crashes or silent failures in audio playback.
+**Action:** Always maintain `AudioContext` as a module-level singleton in frontend audio services (e.g., `sharedAudioContext` in `aiService.ts`) and ensure `audioContext.resume()` is called upon reuse, as browser auto-play policies or previous states might suspend it.
