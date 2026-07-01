@@ -1,0 +1,3 @@
+## 2024-05-24 - [AudioContext Memory Leak Avoidance]
+**Learning:** [Browsers impose strict limits (often 6) on the maximum number of concurrent AudioContexts. Creating a new AudioContext per interaction inside a chat app quickly leads to exceeding this limit and causes silent playback failures or exceptions. In addition, failing to reuse them can lead to memory bloat.]
+**Action:** [Always reuse a single, module-level singleton AudioContext for the lifecycle of the application. Be sure to check `context.state === 'suspended'` and call `context.resume()` before reuse, as browsers frequently suspend idle audio contexts or require user interaction to resume them.]
