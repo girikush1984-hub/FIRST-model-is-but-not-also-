@@ -1,0 +1,3 @@
+## 2025-03-05 - AudioContext Memory Leaks and Browser Limits
+**Learning:** Creating a new `AudioContext` for every generated speech response quickly hits browser hardware limits (e.g., maximum 6 contexts per document) and causes memory leaks. Browsers enforce strict limits on hardware-bound resources like audio contexts.
+**Action:** Always maintain `AudioContext` as a module-level singleton in frontend applications. Reuse the same context by using `sharedAudioContext` and ensure `audioContext.resume()` is called upon reuse, as contexts might be suspended by the browser.
